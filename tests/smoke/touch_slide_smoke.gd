@@ -110,6 +110,7 @@ func _run() -> void:
 	check(GameDisplay.touch_pad_right == -GameDisplay.LOGICAL_WIDTH, "menus reserve no room for the pad")
 	check(reach > 8.0 and reach < root.size.y * 0.05, "a short slide is enough")
 	_check_steering()
+	_check_gamepad_handoff()
 	await _check_map()
 	await _check_menu()
 	await _check_battle()
@@ -181,6 +182,25 @@ func _check_steering() -> void:
 	check(held() == "" and controls._slider == TouchControls.NONE, "leaving the app stops")
 	drag(0, start)
 	check(held() == "", "the old finger is forgotten after leaving the app")
+
+
+## 手柄接管正在滑动的触点时，不能残留方向输入。断开后应恢复滑动模式。
+func _check_gamepad_handoff() -> void:
+	touch(0, start, true)
+	drag(0, start + Vector2.RIGHT * reach * 2)
+	check(held() == "right", "slide started before gamepad input")
+	var event := InputEventJoypadButton.new()
+	event.device = 42
+	event.button_index = JOY_BUTTON_LEFT_SHOULDER
+	event.pressed = true
+	controls._input(event)
+	check(not controls.visible and not controls._arrow.visible and held() == "",
+			"gamepad hides controls and clears the slide")
+	Input.joy_connection_changed.emit(event.device, false)
+	check(controls.visible and not controls._pad.visible, "disconnect restores slide mode")
+	drag(0, start + Vector2.LEFT * turn)
+	check(held() == "", "old slide stays released after disconnect")
+	touch(0, start, false)
 
 
 func _check_map() -> void:
