@@ -63,7 +63,17 @@ $ESUDO mount "$controlfolder/libs/${weston_runtime}.squashfs" "$weston_dir" || {
 }
 
 # 游戏自己读手柄；gptokeyb2 只负责 SELECT+START 退出热键。
-$GPTOKEYB2 "tunshitiandi.aarch64" &
+if [ "$CFW_NAME" = "ZyperOS" ]; then
+  # 机身手柄没有摇杆轴，Godot 内置的 SDL3 不会把它当成手柄。改由 gptokeyb2 读机身按键，
+  # 再虚拟成 Xbox 360 手柄给游戏用，run_game.sh 只放行这个虚拟手柄，避免按键重复。
+  $GPTOKEYB2 "tunshitiandi.aarch64" -x &
+  sleep 1
+  # Weston 默认要求至少有一个键盘或鼠标，只有手柄时会直接退出。
+  export WESTON_CONFIG=/tmp/tunshitiandi-weston.ini
+  printf '[core]\nrequire-input=false\n' > "$WESTON_CONFIG"
+else
+  $GPTOKEYB2 "tunshitiandi.aarch64" &
+fi
 pm_platform_helper "$GAME_BIN"
 
 # muOS 的 mod_muOS.txt 会把 foreground_process 写成可执行文件 basename，而
