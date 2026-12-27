@@ -14,6 +14,8 @@ static func grid_size(height: float) -> int:
 
 
 static func dot_size(ratio: float) -> float:
+	if GameDisplay.small_screen():
+		return maxf(1.0, floorf(ratio))
 	if GameDisplay.touch_enabled:
 		return maxf(1.0, ceilf(ratio - 0.5))
 	return GameDisplay.art_scale(ratio)
@@ -24,7 +26,34 @@ static func full_width(points: int) -> float:
 	var view := GameDisplay.render_size()
 	var ratio := GameDisplay.frame_rect(view.x, view.y).size.y / GameDisplay.LOGICAL_HEIGHT
 	var dot := dot_size(ratio)
+	if GameDisplay.small_screen():
+		return 12 * dot / ratio
 	return grid_size(roundi(points * ratio) / dot) * dot / ratio
+
+
+## 小屏大字排版是否生效。
+static func large_text() -> bool:
+	return GameDisplay.small_screen() and GameplaySettings.pixel_font()
+
+
+## 同一行左侧标题和右侧数值各占多宽。先按 12 点阵放，放不下时两边一起换小一号，互不重叠。
+## sample 是这一列可能出现的最长数值，用来让各行字号一致。
+static func pair_boxes(row: Rect2i, label: String, value: String, sample := "") -> Array[Rect2i]:
+	if not large_text():
+		return [row, row]
+	var units := [0.0, 0.0]
+	for i in 2:
+		for c in label if i == 0 else (sample if sample.length() > value.length() else value):
+			units[i] += 0.5 if c.unicode_at(0) < 128 else 1.0
+	var cell := full_width(9)
+	if ceili(units[0] * cell) + ceili(units[1] * cell) + 2 > row.size.x:
+		cell *= 10.0 / 12.0
+	var left := row
+	left.size.x = mini(row.size.x, ceili(units[0] * cell))
+	var right := row
+	right.size.x = mini(row.size.x - left.size.x, ceili(units[1] * cell))
+	right.position.x = row.end.x - right.size.x
+	return [left, right]
 
 
 static func font_for(grid: int) -> FontFile:
@@ -45,10 +74,19 @@ static func layout(node: Label, caption: String, bounds: Rect2, ratio: float,
 		requested_px: float, align: Vector2, page := "") -> void:
 	var dot := dot_size(ratio)
 	var box := Rect2(bounds.position * ratio, bounds.size * ratio)
-	var grid := grid_size(requested_px / dot)
+	var small := GameDisplay.small_screen()
+	# 小屏一律从 12 点阵、整数倍率开始，放不下才逐级缩小。
+	var grid := 12 if small else grid_size(requested_px / dot)
 	var font := font_for(grid)
 	var width := _text_width(font, grid, caption, page)
-	while grid > 8 and (width * dot > box.size.x + 0.01 or
+	# 字格上下各留有空隙，略高于行框时笔画仍在框内。
+	while small and grid > 8 and (width * dot > box.size.x + 0.01 or (grid - 1.5) * dot > box.size.y):
+		grid -= 2
+		font = font_for(grid)
+		width = _text_width(font, grid, caption, page)
+	if small and grid == 8:
+		dot = GameDisplay.art_scale(ratio)
+	while not small and grid > 8 and (width * dot > box.size.x + 0.01 or
 			(GameDisplay.touch_enabled and grid * dot > box.size.y + 0.01)):
 		grid -= 2
 		font = font_for(grid)

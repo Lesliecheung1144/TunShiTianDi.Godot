@@ -87,6 +87,13 @@ static func _body_size(scale: float) -> int:
 	var points := roundi(42.0 * scale)
 	return maxi(10, points) if GameDisplay.touch_enabled and GameplaySettings.pixel_font() else points
 
+## 每行字数。小屏字大，行长相应缩短，多出来的行另起一页。
+static func line_columns(with_portrait: bool) -> int:
+	if PixelUiFont.large_text():
+		return 22 if with_portrait else 26
+	return 24 if with_portrait else 30
+
+
 static func field_frame(canvas_width: int) -> Rect2i:
 	canvas_width = GameDisplay.hud_width(canvas_width)
 	var scale := field_scale(canvas_width)
@@ -95,11 +102,11 @@ static func field_frame(canvas_width: int) -> Rect2i:
 	if GameplaySettings.pixel_font():
 		# 按完整一行预留 24 格带头像对白或 30 格旁白。逐字显示期间字号保持不变。
 		var advance := PixelUiFont.full_width(_body_size(scale))
-		var portrait_line := roundi(295.0 * scale) + ceili(24 * advance)
-		var plain_line := roundi(35.0 * scale) + ceili(30 * advance)
+		var portrait_line := roundi(295.0 * scale) + ceili(line_columns(true) * advance)
+		var plain_line := roundi(35.0 * scale) + ceili(line_columns(false) * advance)
 		var needed := maxi(portrait_line, plain_line) + roundi(45.0 * scale)
 		width = maxi(width, mini(canvas_width - 4, needed))
-		height = maxi(height, 42)
+		height = maxi(height, 50 if PixelUiFont.large_text() else 42)
 	var bottom: int = GameDisplay.LOGICAL_HEIGHT - roundi(13.0 * scale)
 	@warning_ignore("integer_division")
 	return Rect2i((GameDisplay.LOGICAL_WIDTH - width) / 2, bottom - height, width, height)
@@ -145,7 +152,7 @@ func _init(text, speaker: int, completion_: Callable, formatter_: RomTextFormatt
 	for part in segments:
 		if formatter.database is RomDatabase and not formatter.database.revised_dialogues.is_empty():
 			# 头像右侧可用 1060，旁白可用 1320。按 42 号字在右侧留出翻页提示。
-			var lines := FieldTextLayout.wrap_chinese(part, 24 if portrait else 30)
+			var lines := FieldTextLayout.wrap_chinese(part, line_columns(portrait))
 			for first in range(0, lines.size(), 3):
 				if first > 0:
 					_wrapped_breaks.append(parts.size() - 1)
@@ -241,7 +248,7 @@ func draw(screen, art: RomArt, clock: float) -> void:
 	var width: int = frame.end.x - left - roundi(45.0 * scale)
 	var line_height := roundi(FIELD_BODY_LINE_HEIGHT * scale)
 	if GameplaySettings.pixel_font():
-		line_height = maxi(10, line_height)
+		line_height = maxi(13 if PixelUiFont.large_text() else 10, line_height)
 	var font_size := _body_size(scale)
 	# 预留三行，短对白同样从首行开始。
 	var top := UiSkin.centered_rows_top(frame, 3, line_height)
