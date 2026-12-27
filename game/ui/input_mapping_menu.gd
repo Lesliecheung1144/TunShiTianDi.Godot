@@ -143,7 +143,7 @@ func draw_mapping(app, target, layout: FieldMenuLayout) -> void:
 	for box in [header, body, foot]:
 		UiSkin.frame(target, box)
 	GameFieldOverview.draw_reference_text(app, target, layout, title, header, 42, null, HORIZONTAL_ALIGNMENT_CENTER)
-	GameFieldOverview.draw_reference_text(app, target, layout, _hint(), foot, 37,
+	GameFieldOverview.draw_reference_text(app, target, layout, _hint(), foot.grow_individual(-4, 0, -4, 0) if PixelUiFont.large_text() else foot, 37,
 			RpgPanelStyle.accent if listening or _reset_pending else UiSkin.muted, HORIZONTAL_ALIGNMENT_CENTER)
 	var content := body.grow_individual(0, -layout.pixels(18), 0, -layout.pixels(18))
 	for i in range(-1, entries.size()):

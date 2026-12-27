@@ -94,6 +94,15 @@ static func render_size() -> Vector2i:
 	return size
 
 
+## 三英寸左右的 4:3 掌机屏（如 1024×768、960×720）。菜单和对白改用大字排版。
+## 方屏和更小的屏幕放不下 3 倍点阵，仍用原排版，横屏和大窗口也不受影响。
+static func small_screen() -> bool:
+	if touch_enabled:
+		return false
+	var view := render_size()
+	return view.y >= 720 and view.y < 800 and view.x * 4 >= view.y * 5 and view.x * 2 < view.y * 3
+
+
 ## 1080p 的菜单和文字仍按 4.5 倍排版，场景图像使用整数像素。
 static func art_scale(ui_scale: float) -> float:
 	return 4.0 if is_equal_approx(ui_scale, 1080.0 / LOGICAL_HEIGHT) else ui_scale

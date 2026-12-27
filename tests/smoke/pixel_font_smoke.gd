@@ -32,9 +32,12 @@ func _capture(tag: String) -> Image:
 
 
 func _check_dots(frame: Image, filtered: Image, label: Label) -> void:
-	var dot := roundi(app.world_scene.scale.x)
+	# 小屏大字用整数倍率，不跟随地图的放大倍数。
+	var dot := roundi(label.scale.x)
 	check(frame.get_size() == filtered.get_size(), "CRT keeps viewport size")
-	check(label.scale.is_equal_approx(app.world_scene.scale), "text and world scale")
+	check(label.scale.is_equal_approx(Vector2.ONE * PixelUiFont.dot_size(app.ui_scene.ratio)), "text scale")
+	if not PixelUiFont.large_text():
+		check(label.scale.is_equal_approx(app.world_scene.scale), "text and world scale")
 	var point := Vector2i(label.global_position.round())
 	if root.snap_2d_transforms_to_pixel:
 		# 触屏 1080p 下菜单原点和文字都可能落在半像素上。渲染时父子变换分别取整。
@@ -115,12 +118,13 @@ func _run() -> void:
 	app.begin_new_game()
 	V.validation_teleport(app, 386, 387, 0x7F, 2)
 	root.mode = Window.MODE_WINDOWED
-	for size in [Vector2i(1024, 960), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+	for size in [Vector2i(1024, 768), Vector2i(960, 720), Vector2i(1024, 960),
+			Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = size
 		for i in 4:
 			await process_frame
 		check(root.size == size, "window size " + str(size))
-		var prefix := str(size.x) + "-"
+		var prefix := "%s-" % size.x if size.y != 768 else "1024x768-"
 		_open_display()
 		await _capture(prefix + "normal")
 		_font_option(true)
@@ -149,7 +153,7 @@ func _run() -> void:
 		await _capture(prefix + "dialogue")
 		for portrait in [true, false]:
 			app.dialogue.portrait = portrait
-			app.dialogue.current = "一二三四五六七八九十".repeat(3).left(24 if portrait else 30)
+			app.dialogue.current = "一二三四五六七八九十".repeat(3).left(DialoguePanel.line_columns(portrait))
 			app.dialogue.complete_typing_for_validation()
 			var body: String = app.dialogue.current
 			await _capture(prefix + ("portrait" if portrait else "narration"))

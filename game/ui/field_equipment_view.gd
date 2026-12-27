@@ -129,7 +129,7 @@ static func _draw_officer(app, target, painter: RomArt, layout: FieldMenuLayout,
 	UiSkin.scaled_portrait(target, painter, owner.id, face, true)
 	var pad := face.position.x - layout.gear_officer.position.x
 	var right := layout.gear_list.position.x
-	var width := mini(right - face.end.x - pad, maxi(44, layout.pixels(214)))
+	var width := mini(right - face.end.x - pad, maxi(54 if PixelUiFont.large_text() else 44, layout.pixels(214)))
 	var info := Rect2i(face.end.x + pad, face.position.y, width, face.size.y)
 	var name := GameMenus.menu_member_name(app, owner)
 	var family := WeaponRules.officer_label(owner.id, owner.weapon) + "类"
@@ -160,8 +160,9 @@ static func _draw_officer(app, target, painter: RomArt, layout: FieldMenuLayout,
 
 
 static func _draw_profile_line(app, target, layout: FieldMenuLayout, line: Rect2i, key: String, value: String) -> void:
-	GameFieldOverview.draw_reference_text(app, target, layout, key, line, 38, UiSkin.muted)
-	GameFieldOverview.draw_reference_text(app, target, layout, value, line, 39, null, HORIZONTAL_ALIGNMENT_RIGHT)
+	var boxes := PixelUiFont.pair_boxes(line, key, value)
+	GameFieldOverview.draw_reference_text(app, target, layout, key, boxes[0], 38, UiSkin.muted)
+	GameFieldOverview.draw_reference_text(app, target, layout, value, boxes[1], 39, null, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## 六位兵力的前后两组数字比其他列共多六位，缩短箭头两侧的空隙来补足宽度。
@@ -189,9 +190,9 @@ func _draw_table(app, target, layout: FieldMenuLayout) -> void:
 
 
 func _draw_stat(app, target, layout: FieldMenuLayout, row: Rect2i, stat: int) -> void:
-	var label_width := maxi(18, layout.pixels(94))
+	var label_width := maxi(20 if PixelUiFont.large_text() else 18, layout.pixels(94))
 	var label := row
-	if GameDisplay.touch_enabled:
+	if GameDisplay.touch_enabled or PixelUiFont.large_text():
 		label.size.x = label_width - 1
 	GameFieldOverview.draw_reference_text(app, target, layout, ATTRIBUTES[stat], label, 38, UiSkin.muted)
 	var values := row.grow_individual(-label_width, 0, 0, 0)
@@ -261,7 +262,7 @@ static func _draw_slot(app, target, layout: FieldMenuLayout, owner, row: Rect2i,
 	GameFieldOverview.draw_reference_text(app, target, layout, SLOT_LABELS[group], row, 34, UiSkin.muted)
 	var id: int = owner.get(OfficerInventory.SLOTS[group])
 	var item = app.database.item(id) if id != 0 else null
-	var name := row.grow_individual(-maxi(18, layout.pixels(86)), 0, 0, 0)
+	var name := row.grow_individual(-maxi(25 if PixelUiFont.large_text() else 18, layout.pixels(86)), 0, 0, 0)
 	GameFieldOverview.draw_reference_text(app, target, layout, item.name if item != null else "无", name, 37,
 			null, HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -279,7 +280,7 @@ static func _draw_bulk_actions(app, target, layout: FieldMenuLayout, row: Rect2i
 		else:
 			option.position.x = center
 			option.end.x = row.end.x
-		var pad := layout.pixels(29)
+		var pad := layout.pixels(12 if PixelUiFont.large_text() else 29)
 		if home and selected == action:
 			GameFieldOverview.draw_field_cursor(app, target, layout, option.position.x + layout.pixels(8), option.get_center().y)
 		GameFieldOverview.draw_reference_text(app, target, layout, BULK_LABELS[action],

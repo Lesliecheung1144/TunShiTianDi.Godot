@@ -44,7 +44,7 @@ static func draw_overview_commands(app, target, layout: FieldMenuLayout,
 static func _draw_party_header(app, target, painter: RomArt, layout: FieldMenuLayout) -> void:
 	UiSkin.frame(target, layout.overview)
 	var leader: int = -1 if app.state.formation.size() == 0 else app.state.formation[0]
-	UiSkin.scaled_portrait(target, painter, leader, layout.rect(-690.0, 376.0, 200.0, 200.0), true)
+	UiSkin.scaled_portrait(target, painter, leader, layout.square(-690.0, 376.0, 200.0), true)
 	draw_reference_text(app, target, layout, "大将", layout.centered(-387.0, 326.0, 150.0, 100.0), 44, UiSkin.muted)
 	draw_reference_text(app, target, layout,
 		"无" if leader < 0 else GameMenus.menu_member_name(app, app.state.member(leader)),
@@ -75,7 +75,7 @@ static func draw_overview_party(app, target, painter: RomArt, layout: FieldMenuL
 		44, UiSkin.muted, HORIZONTAL_ALIGNMENT_CENTER)
 	if app.state.strategist_id >= 0:
 		UiSkin.scaled_portrait(target, painter, app.state.strategist_id,
-			layout.rect(184.0, 46.0, 200.0, 200.0), true)
+			layout.square(184.0, 46.0, 200.0), true)
 		draw_reference_text(app, target, layout, GameMenus.menu_member_name(app, app.state.member(app.state.strategist_id)),
 			layout.centered(284, -190, 340, 82), 42, null, HORIZONTAL_ALIGNMENT_CENTER)
 	draw_reference_text(app, target, layout, "谋", layout.centered(154.0, -271.0, 60.0, 100.0), 42, UiSkin.muted)
@@ -108,6 +108,8 @@ static func draw_overview_value(target, layout: FieldMenuLayout,
 	var label_width: int = layout.pixels(85)
 	if GameDisplay.touch_enabled and GameplaySettings.pixel_font():
 		label_width = maxi(label_width, ceili(2 * PixelUiFont.full_width(layout.pixels(39))))
+	elif GameDisplay.small_screen() and GameplaySettings.pixel_font():
+		label_width = maxi(label_width, 20)
 	var name := Rect2i(bounds.position.x, bounds.position.y, label_width, bounds.size.y)
 	var number := Rect2i(name.end.x, bounds.position.y, bounds.end.x - name.end.x, bounds.size.y)
 	draw_reference_text(null, target, layout, label, name, 39, UiSkin.muted)
@@ -283,6 +285,9 @@ static func draw_settings(app, target, layout: FieldMenuLayout, panel: MenuPanel
 	# 触屏上给方向盘留出左边的空位，分类标题与说明各自对齐。
 	var label_inset := layout.pixels(328 if GameDisplay.touch_enabled else 100)
 	var summary_inset := layout.pixels(660 if GameDisplay.touch_enabled else 480)
+	if PixelUiFont.large_text():
+		label_inset = layout.pixels(62)
+		summary_inset = layout.pixels(412)
 	for i in panel.entries.size():
 		var row := FieldMenuLayout.row(content, i, panel.entries.size(), layout.pixels(132))
 		var entry: MenuEntry = panel.entries[i]
@@ -426,7 +431,7 @@ static func draw_inventory_officer(app, target, painter: RomArt, layout: FieldMe
 	target.fill(capacity.position.x, details.end.y + (pad >> 1), capacity.size.x, 1, Color8(87, 86, 89))
 	capacity = layout.inventory_text_area(capacity)
 	# 数字和容量格分别分配宽度，避免移开方向键后末尾的 8 与第一格重叠。
-	var reserved := maxi(46, layout.pixels(270))
+	var reserved := maxi(56 if PixelUiFont.large_text() else 46, layout.pixels(270))
 	var step := clampi(floori((capacity.size.x - reserved) / float(slots)), 2, layout.pixels(32))
 	var caption_area := capacity.grow_individual(0, 0, -slots * step - layout.pixels(12), 0)
 	draw_reference_text(app, target, layout, "物品　%d / %d" % [used, slots], caption_area, 39, UiSkin.muted)

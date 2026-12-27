@@ -107,9 +107,10 @@ static func _formations(unit, profile, enemy: bool) -> Array[String]:
 	return forms
 
 
-static func _pair(app, target, layout, rect: Rect2i, label: String, value: String) -> void:
-	GameFieldOverview.draw_reference_text(app, target, layout, label, rect, 39, UiSkin.muted)
-	GameFieldOverview.draw_reference_text(app, target, layout, value, rect, 40, null, HORIZONTAL_ALIGNMENT_RIGHT)
+static func _pair(app, target, layout, rect: Rect2i, label: String, value: String, sample := "") -> void:
+	var boxes := PixelUiFont.pair_boxes(rect, label, value, sample)
+	GameFieldOverview.draw_reference_text(app, target, layout, label, boxes[0], 39, UiSkin.muted)
+	GameFieldOverview.draw_reference_text(app, target, layout, value, boxes[1], 40, null, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 static func _draw_identity(app, target, layout: FieldMenuLayout, bounds: Rect2i,
@@ -137,12 +138,12 @@ static func _draw_identity(app, target, layout: FieldMenuLayout, bounds: Rect2i,
 	var terrain_name: String = {2: "平", 4: "山", 6: "林", 8: "水"}.get(terrain, "--")
 	var line := FieldMenuLayout.row(details, 2, 3)
 	var map := line
-	map.size.x = layout.pixels(145)
+	map.size.x = layout.pixels(168 if PixelUiFont.large_text() else 145)
 	_pair(app, target, layout, map, "地形", terrain_name)
 	var formation: int = app.battle.formation(1) if enemy else app.state.map_formation_id
 	var odds := BattleRules.critical_odds(unit, formation)
 	var chance := ("%.2f" % (100.0 * odds.x / odds.y)).trim_suffix(".00") + "%"
-	_pair(app, target, layout, line.grow_individual(-layout.pixels(196), 0, 0, 0), "会心", chance)
+	_pair(app, target, layout, line.grow_individual(-layout.pixels(182 if PixelUiFont.large_text() else 196), 0, 0, 0), "会心", chance)
 
 
 static func _draw_stats(app, target, layout: FieldMenuLayout, bounds: Rect2i, unit, enemy: bool) -> void:
@@ -153,15 +154,15 @@ static func _draw_stats(app, target, layout: FieldMenuLayout, bounds: Rect2i, un
 	var values := [unit.strength, unit.intelligence, unit.agility, unit.attack, unit.defense, strategy]
 	var inner := bounds.grow(-layout.pixels(30))
 	# 只对整条的宽高取整一次，六行使用同一把尺。超出量表的数值仍原样显示。
-	var x := inner.position.x + layout.pixels(218)
+	var x := inner.position.x + layout.pixels(236 if PixelUiFont.large_text() else 218)
 	var width := inner.end.x - x
 	var height := layout.pixels(24)
 	for i in values.size():
 		var line := FieldMenuLayout.row(inner, i, values.size())
 		var label := line
-		label.size.x = layout.pixels(186)
+		label.size.x = layout.pixels(212 if PixelUiFont.large_text() else 186)
 		var value := "无限" if unlimited and i == values.size() - 1 else str(values[i])
-		_pair(app, target, layout, label, STAT_LABELS[i], value)
+		_pair(app, target, layout, label, STAT_LABELS[i], value, "000")
 		var y := line.get_center().y - (height >> 1)
 		target.fill(x, y, width, height, TRACK)
 		var filled := roundi(width * clampf(values[i] / 255.0, 0.0, 1.0))
@@ -178,7 +179,10 @@ static func _draw_gear(app, target, layout: FieldMenuLayout, bounds: Rect2i, uni
 		var item_id: int = unit.get(OfficerInventory.SLOTS[i])
 		var piece = app.database.item(item_id) if item_id > 0 else null
 		var line := FieldMenuLayout.row(inner, i + 1, 6)
-		GameFieldOverview.draw_reference_text(app, target, layout, FieldEquipmentView.SLOT_LABELS[i], line, 38, UiSkin.muted)
+		var slot_box := line
+		if PixelUiFont.large_text():
+			slot_box.size.x = layout.pixels(110)
+		GameFieldOverview.draw_reference_text(app, target, layout, FieldEquipmentView.SLOT_LABELS[i], slot_box, 38, UiSkin.muted)
 		var name_box := line.grow_individual(-layout.pixels(110), 0, -layout.pixels(193), 0)
 		GameFieldOverview.draw_reference_text(app, target, layout, piece.name if piece != null else "无", name_box, 40)
 		var effect := line.grow_individual(-layout.pixels(318), 0, 0, 0)

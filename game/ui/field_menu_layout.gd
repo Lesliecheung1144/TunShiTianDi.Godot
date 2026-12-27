@@ -3,6 +3,8 @@ extends RefCounted
 ## 把菜单设计稿中的位置换算为逻辑像素，左右边缘分别取整，防止相邻控件出现缝隙。
 
 var scale: float = 1.0
+## 竖向另有余量时单独拉高行距，横向位置和头像大小不变。
+var stretch: float = 1.0
 
 
 func _init(screen) -> void:
@@ -13,6 +15,8 @@ func _init(screen) -> void:
 	var reference: float = float(GameDisplay.LOGICAL_HEIGHT) / 1080.0
 	var aspect: float = float(screen.canvas_width) / (1920.0 * reference)
 	scale = minf(reference * pow(aspect, 0.8), (float(screen.canvas_width) / 2.0 - 4.0) / 868.0)
+	if GameDisplay.small_screen() and GameplaySettings.pixel_font():
+		stretch = 1.3
 
 
 func pixels(size: float) -> int:
@@ -21,6 +25,8 @@ func pixels(size: float) -> int:
 
 ## （left/top 为设计空间左上角；y 轴向上）。
 func rect(left: float, top: float, width: float, height: float) -> Rect2i:
+	top *= stretch
+	height *= stretch
 	@warning_ignore("integer_division")
 	var half_width: int = GameDisplay.LOGICAL_WIDTH / 2
 	@warning_ignore("integer_division")
@@ -30,6 +36,12 @@ func rect(left: float, top: float, width: float, height: float) -> Rect2i:
 	var right: int = half_width + roundi((left + width) * scale)
 	var bottom: int = half_height - roundi((top - height) * scale)
 	return Rect2i(x, y, right - x, bottom - y)
+
+
+## 头像保持正方形，不随行距拉高。
+func square(left: float, top: float, size: float) -> Rect2i:
+	var box := rect(left, top, size, size)
+	return Rect2i(box.position, Vector2i.ONE * pixels(size)) if stretch != 1.0 else box
 
 
 func centered(x: float, y: float, width: float, height: float) -> Rect2i:
