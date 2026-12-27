@@ -26,6 +26,9 @@ const DRIFT := 60.0
 ## Outside the map one slide is one step. The step ends before the fastest menu repeat (0.15 s).
 const STEP_TIME := 0.1
 const REPEAT_DELAY := 0.4
+const GAMEPAD_AXIS_THRESHOLD := 0.5
+
+static var active_visible := false
 
 @export var menu_panel: CanvasItem
 @onready var _app: GameApplication = owner
@@ -47,6 +50,8 @@ var _slide_point := Vector2.ZERO
 var _anchor := Vector2.ZERO
 var _slide_time := 0.0
 var _slid_on_map := false
+## 自动模式下仅记录实际产生过手柄按键或有效摇杆输入的设备，避开安卓系统虚报的假手柄。
+var _active_joypads: Array[int] = []
 
 
 func _ready() -> void:
@@ -58,6 +63,7 @@ func _ready() -> void:
 	if GameDisplay.touch_enabled:
 		get_tree().quit_on_go_back = false
 		get_window().size_changed.connect(_layout)
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
 		if menu_panel != null:
 			menu_panel.visibility_changed.connect(_update_menu_contrast)
 			_update_menu_contrast()
@@ -75,13 +81,44 @@ func _update_menu_contrast() -> void:
 	$Cancel/Legend.self_modulate.a = 0.24 if reading and not swap else 1.0
 
 
+func should_show() -> bool:
+	if not GameDisplay.touch_enabled:
+		return false
+	match GameplaySettings.virtual_buttons():
+		GameplaySettings.VirtualButtons.OFF:
+			return false
+		GameplaySettings.VirtualButtons.AUTO:
+			return _active_joypads.is_empty()
+		_:
+			return true
+
+
 func refresh_controls() -> void:
-	visible = GameDisplay.touch_enabled and GameplaySettings.virtual_buttons()
+	if GameplaySettings.virtual_buttons() != GameplaySettings.VirtualButtons.AUTO:
+		_active_joypads.clear()
+	visible = should_show()
+	active_visible = visible
 	set_process_input(GameDisplay.touch_enabled)
 	if GameDisplay.touch_enabled:
 		if menu_panel != null:
 			_update_menu_contrast()
 		_layout()
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if connected or not _active_joypads.has(device):
+		return
+	_active_joypads.erase(device)
+	if _active_joypads.is_empty() and GameplaySettings.virtual_buttons() == GameplaySettings.VirtualButtons.AUTO:
+		refresh_controls()
+
+
+static func _is_gamepad_input(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		return event.pressed
+	if event is InputEventJoypadMotion:
+		return absf(event.axis_value) >= GAMEPAD_AXIS_THRESHOLD
+	return false
 
 
 func _layout() -> void:
@@ -157,14 +194,22 @@ func _hit(point: Vector2, previous: int = NONE) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if GameDisplay.touch_enabled and GameplaySettings.virtual_buttons() == GameplaySettings.VirtualButtons.AUTO \
+			and _is_gamepad_input(event):
+		if not _active_joypads.has(event.device):
+			_active_joypads.append(event.device)
+		if visible:
+			refresh_controls()
+		return
 	if not visible:
-		# 没有外接设备时，即使重启游戏也能用双指同时点按恢复。
+		# 没有外接设备或被自动隐藏时，双指同时点按可立即切回常开。
 		if event is InputEventScreenTouch and GameDisplay.touch_enabled:
 			_restore_touches.erase(event.index)
 			if event.pressed and not event.canceled:
 				_restore_touches.append(event.index)
 				if _restore_touches.size() >= 2:
-					GameplaySettings.set_virtual_buttons(true)
+					_active_joypads.clear()
+					GameplaySettings.set_virtual_buttons(GameplaySettings.VirtualButtons.ON)
 					refresh_controls()
 		return
 	if event is InputEventScreenTouch:
@@ -239,7 +284,7 @@ func _slide(point: Vector2) -> void:
 
 
 func _on_map() -> bool:
-	return _app.mode == ScreenMode.WORLD
+	return _app != null and _app.mode == ScreenMode.WORLD
 
 
 ## The map walks for as long as the finger stays down. Elsewhere a slide moves one step and repeats
@@ -322,6 +367,9 @@ func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
 	if what == NOTIFICATION_APPLICATION_RESUMED:
+		if not _active_joypads.is_empty():
+			var connected := Input.get_connected_joypads()
+			_active_joypads = _active_joypads.filter(func(id: int): return connected.has(id))
 		refresh_controls()
 	match what:
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
@@ -333,4 +381,8 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
+	_active_joypads.clear()
+	active_visible = false
 	_clear()
