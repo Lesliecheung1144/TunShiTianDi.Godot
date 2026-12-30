@@ -1,5 +1,14 @@
 # 《吞食天地》HD-2D 版
 
+> ## 📱 iOS 未签名 IPA（本 fork 新增）
+>
+> **下载**：[Release v1.0.7-ios](https://github.com/Lesliecheung1144/TunShiTianDi.Godot/releases/tag/v1.0.7-ios) 中的 `TunShiTianDi-unsigned.ipa`。最低 **iOS 14**，iPhone / iPad 通用，横屏；仅添加触屏/安全区与分辨率适配，不修改玩法、剧情与数值。本版为正常版，未专门适配低系统，低版本 iOS 如出现画面异常请自行斟酌使用。
+>
+> **安装方式（三选一）**：① **LiveContainer**（不用签名，推荐）：导入未签名 IPA 直接运行，不占用签名位；② **TrollStore（巨魔）**：直接安装，永久有效不掉签（需设备系统支持巨魔）；③ **签名工具**：AltStore / SideStore 或其他签名软件自签安装，免费账号签名 7 天到期需续签，并占用一个签名位。
+>
+> 详细说明见 [docs/IOS.md](docs/IOS.md)。感谢上游作者林克斯（[Quantum-Links/TunShiTianDi.Godot](https://github.com/Quantum-Links/TunShiTianDi.Godot)）创作并开源本作；原创代码 0BSD，游戏素材、原作、音乐、字库等权利归各自权利人，非官方同人作品，请勿商用。
+
+
 **林克斯制作的非官方同人作品** · 简体中文 / 繁體中文 · 单人回合制角色扮演 · Godot 4.8
 
 从楼桑村出发，招募武将、攻城拔寨，挑战司马懿的最后一阵。Windows 和安卓使用同一套纯 2D 地图、人物和战场，保留格子移动、队伍跟随、城镇探索和回合制指令战斗。

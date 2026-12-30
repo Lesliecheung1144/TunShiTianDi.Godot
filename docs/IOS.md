@@ -6,6 +6,11 @@
 - 本版为正常版，未针对低版本 iOS 做专门兼容简化；低系统设备如出现画面异常，请自行斟酌使用，欢迎反馈。
 - 包名与上游一致：`com.quantumlinks.tunshitiandi`，存档保存在应用沙盒内。
 
+## 下载
+
+- [Release v1.0.7-ios](https://github.com/Lesliecheung1144/TunShiTianDi.Godot/releases/tag/v1.0.7-ios)：`TunShiTianDi-unsigned.ipa`（81,156,886 字节，约 77.4 MiB）
+- SHA-256：`1588be1bae6deba22f85f5183be772f65ba37da58502505ca8763c1c823f1d94`
+
 ## 安装方式（三选一）
 
 1. **LiveContainer（不用签名，推荐）**：导入未签名 IPA 直接运行，不占用签名位。
