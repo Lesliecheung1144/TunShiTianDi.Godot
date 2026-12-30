@@ -17,3 +17,4 @@ __pycache__/
 .env.*
 journey-*.json
 GameplaySettings.json
+assets/ui/launcher/ios_icons/
